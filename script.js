@@ -53,38 +53,7 @@ async function loadPackages() {
         alert("Unable to load package database. Please try again later.");
     }
 }
-   "STL-2026-00126": {
-       product: "Phone Case",
-       location: "Langley, BC",
-       delivery: "September 21, 2026",
-       shipping: "Express Shipping",
-       status: "OUT FOR DELIVERY",
-       progress: 5,
-       history: [
-           ["September 17", "Surrey, BC", "Order placed"],
-           ["September 17", "Surrey Warehouse", "Processing"],
-           ["September 18", "Richmond, BC", "Package shipped"],
-           ["September 19", "Langley, BC", "In transit"],
-           ["September 21", "Langley, BC", "Out for delivery"]
-       ]
-   },
-   "STL-2026-00127": {
-       product: "Bluetooth Speaker",
-       location: "Customer Address",
-       delivery: "September 20, 2026",
-       shipping: "Express Shipping",
-       status: "DELIVERED",
-       progress: 6,
-       history: [
-           ["September 16", "Vancouver, BC", "Order placed"],
-           ["September 16", "Vancouver Warehouse", "Processing"],
-           ["September 17", "Richmond, BC", "Package shipped"],
-           ["September 18", "Langley, BC", "In transit"],
-           ["September 20", "Langley, BC", "Out for delivery"],
-           ["September 20", "Customer Address", "Delivered"]
-       ]
-   }
-};
+   
 
 function trackPackage() {
    const input = document
