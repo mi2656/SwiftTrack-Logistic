@@ -1,18 +1,6 @@
-const packages = {
-   "STL-2026-00125": {
-       product: "Wireless Headphones",
-       location: "Vancouver Distribution Centre",
-       delivery: "September 22, 2026",
-       shipping: "Standard Shipping",
-       status: "IN TRANSIT",
-       progress: 4,
-       history: [
-           ["September 18", "Langley, BC", "Order placed"],
-           ["September 18", "Langley Warehouse", "Processing"],
-           ["September 19", "Vancouver, BC", "Package shipped"],
-           ["September 20", "Vancouver Distribution Centre", "In transit"]
-       ]
-   },
+let packages = {};
+
+const sheetURL = "https://docs.google.com/spreadsheets/d/e/2PACX-1vS1AT2TACtbNDF1KzfPItroV4udEti7qaw8gkdUjdRp8Gv2xvcEdOkirkVut4M1dnW5Wi8CA_kLZO1T/pub?output=tsv";
    "STL-2026-00126": {
        product: "Phone Case",
        location: "Langley, BC",
