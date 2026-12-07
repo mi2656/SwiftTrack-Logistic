@@ -1,141 +1,172 @@
-let packages = {};
-
-const sheetURL = "https://docs.google.com/spreadsheets/d/e/2PACX-1vS1AT2TACtbNDF1KzfPItroV4udEti7qaw8gkdUjdRp8Gv2xvcEdOkirkVut4M1dnW5Wi8CA_kLZO1T/pub?output=tsv";
-async function loadPackages() {
-    try {
-        const response = await fetch(sheetURL);
-
-        if (!response.ok) {
-            throw new Error("Could not load database.");
-        }
-
-        const text = await response.text();
-
-        const rows = text.trim().split("\n").map(row => row.split("\t"));
-
-        const headers = rows[0].map(header => header.trim());
-
-        packages = {};
-
-        rows.slice(1).forEach(row => {
-            const data = {};
-
-            headers.forEach((header, index) => {
-                data[header] = row[index]?.trim() || "";
-            });
-
-            const trackingNumber = data["Tracking number"];
-
-            if (!trackingNumber) return;
-
-            const history = data["Tracking History"]
-                .split("/")
-                .map(item => item.trim())
-                .filter(item => item !== "");
-
-            packages[trackingNumber] = {
-                product: data["Product"],
-                location: history.length
-                    ? history[history.length - 1].split(" - ").pop()
-                    : data["Destination"],
-                delivery: data["Estimated delivery date"],
-                shipping: data["Shipping method"],
-                address: data["Delivery Address"],
-                status: data["Current Status"],
-                history: history
-            };
-        });
-
-        console.log("Packages loaded:", Object.keys(packages).length);
-
-    } catch (error) {
-        console.error("Database loading error:", error);
-        alert("Unable to load package database. Please try again later.");
-    }
-}
-   
-
-function trackPackage() {
-   const input = document
-       .getElementById("trackingInput")
-       .value
-       .trim()
-       .toUpperCase();
-   const result = document.getElementById("result");
-   if (!packages[input]) {
-       alert(
-           "Tracking number not found.\n\n" +
-           "Try STL-2026-00125, STL-2026-00126, or STL-2026-00127."
-       );
-       result.classList.add("hidden");
-       return;
-   }
-
-   const packageData = packages[input];
-
-   // Show result
-   result.classList.remove("hidden");
-
-   // Basic information
-   document.getElementById("trackingNumber").textContent = input;
-   document.getElementById("product").textContent =
-       packageData.product;
-   document.getElementById("location").textContent =
-       packageData.location;
-   document.getElementById("delivery").textContent =
-       packageData.delivery;
-   document.getElementById("shipping").textContent =
-       packageData.shipping;
-   document.getElementById("statusBadge").textContent =
-       packageData.status;
-
-   // Timeline
-   for (let i = 1; i <= 6; i++) {
-       const step =
-           document.getElementById("step" + i);
-       step.classList.remove(
-           "completed",
-           "current"
-       );
-       if (i < packageData.progress) {
-           step.classList.add("completed");
-       } else if (i === packageData.progress) {
-           step.classList.add("current");
-       }
-   }
-
-   // Tracking history
-   const history =
-       document.getElementById("history");
-   history.innerHTML = "";
-
-   packageData.history.forEach(item => {
-       const div =
-           document.createElement("div");
-       div.className = "history-item";
-       div.innerHTML = `
-<div>
-<strong>${item[2]}</strong>
-<br>
-<span>${item[1]}</span>
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>SwiftTrack Logistics</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header>
+<div class="logo">
+<span>📦</span>
+       SwiftTrack
 </div>
-<span>${item[0]}</span>
-       `;
-       history.appendChild(div);
-   });
+<nav>
+<a href="#home">Home</a>
+<a href="#tracking">Track Package</a>
+<a href="#about">About</a>
+</nav>
+</header>
 
-   // Scroll to result
-   result.scrollIntoView({
-       behavior: "smooth",
-       block: "start"
-   });
-}
+<!-- HOME -->
+<section id="home" class="hero">
+<div class="hero-content">
+<p class="small-title">SWIFTTRACK LOGISTICS</p>
+<h1>
+           Track your package.<br>
+<span>Every step of the way.</span>
+</h1>
+<p>
+           A modern package tracking system designed
+           for today's e-commerce world.
+</p>
+<a href="#tracking" class="button">
+           Track Your Package
+</a>
+</div>
+</section>
 
-// Allow ENTER key
-document
-   .getElementById("trackingInput")
-   .addEventListener("keypress", function(event) {
-       if (event.key === "Enter") {
-           trackPackage();
-       }
-   });
+<!-- TRACKING -->
+<section id="tracking" class="tracking-section">
+<div class="section-title">
+<p>PACKAGE TRACKING</p>
+<h2>Where is your package?</h2>
+<span>Enter your tracking number below.</span>
+</div>
+<div class="tracking-box">
+<input
+           type="text"
+           id="trackingInput"
+           placeholder="Example: STL-2026-00125"
+>
+<button onclick="trackPackage()">
+           Track Package
+</button>
+</div>
+<p class="examples">
+       Try:
+<b>STL-2026-00125</b>,
+<b>STL-2026-00126</b>,
+       or
+<b>STL-2026-00127</b>
+</p>
+
+<!-- RESULTS -->
+<div id="result" class="result hidden">
+<div class="result-header">
+<div>
+<p class="label">TRACKING NUMBER</p>
+<h3 id="trackingNumber"></h3>
+</div>
+<div id="statusBadge" class="status-badge"></div>
+</div>
+
+<div class="package-info">
+<div>
+<p>PRODUCT</p>
+<strong id="product"></strong>
+</div>
+<div>
+<p>CURRENT LOCATION</p>
+<strong id="location"></strong>
+</div>
+<div>
+<p>ESTIMATED DELIVERY</p>
+<strong id="delivery"></strong>
+</div>
+<div>
+<p>SHIPPING METHOD</p>
+<strong id="shipping"></strong>
+</div>
+</div>
+
+<!-- TIMELINE -->
+<h3 class="timeline-title">
+           Shipment Progress
+</h3>
+<div class="timeline">
+<div class="timeline-step" id="step1">
+<div class="circle">✓</div>
+<p>Order Placed</p>
+</div>
+<div class="line"></div>
+<div class="timeline-step" id="step2">
+<div class="circle">✓</div>
+<p>Processing</p>
+</div>
+<div class="line"></div>
+<div class="timeline-step" id="step3">
+<div class="circle">✓</div>
+<p>Shipped</p>
+</div>
+<div class="line"></div>
+<div class="timeline-step" id="step4">
+<div class="circle">●</div>
+<p>In Transit</p>
+</div>
+<div class="line"></div>
+<div class="timeline-step" id="step5">
+<div class="circle">○</div>
+<p>Out for Delivery</p>
+</div>
+<div class="line"></div>
+<div class="timeline-step" id="step6">
+<div class="circle">○</div>
+<p>Delivered</p>
+</div>
+</div>
+
+<!-- HISTORY -->
+<h3 class="history-title">
+           Tracking History
+</h3>
+<div id="history"></div>
+</div>
+</section>
+
+<!-- ABOUT -->
+<section id="about" class="about-section">
+<div>
+<p class="small-title">
+           ABOUT SWIFTTRACK
+</p>
+<h2>
+           Logistics built for
+           e-commerce.
+</h2>
+<p>
+           SwiftTrack is a fictional logistics company created
+           as a Capstone project to demonstrate how technology
+           has changed the logistics industry.
+</p>
+<p>
+           Modern e-commerce depends on warehouses, inventory
+           systems, transportation networks, package tracking,
+           and last-mile delivery.
+</p>
+</div>
+</section>
+
+<footer>
+<div class="logo">
+       📦 SwiftTrack
+</div>
+<p>
+       Capstone Project — How E-Commerce Changed Logistics
+</p>
+</footer>
+
+<script src="script.js"></script>
+</body>
+</html>
