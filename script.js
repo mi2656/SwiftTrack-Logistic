@@ -1,6 +1,58 @@
 let packages = {};
 
 const sheetURL = "https://docs.google.com/spreadsheets/d/e/2PACX-1vS1AT2TACtbNDF1KzfPItroV4udEti7qaw8gkdUjdRp8Gv2xvcEdOkirkVut4M1dnW5Wi8CA_kLZO1T/pub?output=tsv";
+async function loadPackages() {
+    try {
+        const response = await fetch(sheetURL);
+
+        if (!response.ok) {
+            throw new Error("Could not load database.");
+        }
+
+        const text = await response.text();
+
+        const rows = text.trim().split("\n").map(row => row.split("\t"));
+
+        const headers = rows[0].map(header => header.trim());
+
+        packages = {};
+
+        rows.slice(1).forEach(row => {
+            const data = {};
+
+            headers.forEach((header, index) => {
+                data[header] = row[index]?.trim() || "";
+            });
+
+            const trackingNumber = data["Tracking number"];
+
+            if (!trackingNumber) return;
+
+            const history = data["Tracking History"]
+                .split("/")
+                .map(item => item.trim())
+                .filter(item => item !== "");
+
+            packages[trackingNumber] = {
+                product: data["Product"],
+                location: history.length
+                    ? history[history.length - 1].split(" - ").pop()
+                    : data["Destination"],
+                delivery: data["Estimated delivery date"],
+                shipping: data["Shipping method"],
+                address: data["Delivery Address"],
+                status: data["Current Status"],
+                history: history
+            };
+        });
+
+        console.log("Packages loaded:", Object.keys(packages).length);
+
+    } catch (error) {
+        console.error("Database loading error:", error);
+        alert("Unable to load package database. Please try again later.");
+    }
+}
    "STL-2026-00126": {
        product: "Phone Case",
        location: "Langley, BC",
