@@ -1,333 +1,132 @@
+const packages = {
+   "STL-2026-00125": {
+       product: "Wireless Headphones",
+       location: "Vancouver Distribution Centre",
+       delivery: "September 22, 2026",
+       shipping: "Standard Shipping",
+       status: "IN TRANSIT",
+       progress: 4,
+       history: [
+           ["September 18", "Langley, BC", "Order placed"],
+           ["September 18", "Langley Warehouse", "Processing"],
+           ["September 19", "Vancouver, BC", "Package shipped"],
+           ["September 20", "Vancouver Distribution Centre", "In transit"]
+       ]
+   },
+   "STL-2026-00126": {
+       product: "Phone Case",
+       location: "Langley, BC",
+       delivery: "September 21, 2026",
+       shipping: "Express Shipping",
+       status: "OUT FOR DELIVERY",
+       progress: 5,
+       history: [
+           ["September 17", "Surrey, BC", "Order placed"],
+           ["September 17", "Surrey Warehouse", "Processing"],
+           ["September 18", "Richmond, BC", "Package shipped"],
+           ["September 19", "Langley, BC", "In transit"],
+           ["September 21", "Langley, BC", "Out for delivery"]
+       ]
+   },
+   "STL-2026-00127": {
+       product: "Bluetooth Speaker",
+       location: "Customer Address",
+       delivery: "September 20, 2026",
+       shipping: "Express Shipping",
+       status: "DELIVERED",
+       progress: 6,
+       history: [
+           ["September 16", "Vancouver, BC", "Order placed"],
+           ["September 16", "Vancouver Warehouse", "Processing"],
+           ["September 17", "Richmond, BC", "Package shipped"],
+           ["September 18", "Langley, BC", "In transit"],
+           ["September 20", "Langley, BC", "Out for delivery"],
+           ["September 20", "Customer Address", "Delivered"]
+       ]
+   }
+};
 
-// ==========================================
-// SWIFTTRACK LOGISTICS
-// CSV DATABASE CONNECTION
-// ==========================================
+function trackPackage() {
+   const input = document
+       .getElementById("trackingInput")
+       .value
+       .trim()
+       .toUpperCase();
+   const result = document.getElementById("result");
+   if (!packages[input]) {
+       alert(
+           "Tracking number not found.\n\n" +
+           "Try STL-2026-00125, STL-2026-00126, or STL-2026-00127."
+       );
+       result.classList.add("hidden");
+       return;
+   }
 
-const CSV_URL = "./packages.csv";
+   const packageData = packages[input];
 
-let packages = {};
+   // Show result
+   result.classList.remove("hidden");
 
-// ==========================================
-// READ CSV FILE
-// ==========================================
+   // Basic information
+   document.getElementById("trackingNumber").textContent = input;
+   document.getElementById("product").textContent =
+       packageData.product;
+   document.getElementById("location").textContent =
+       packageData.location;
+   document.getElementById("delivery").textContent =
+       packageData.delivery;
+   document.getElementById("shipping").textContent =
+       packageData.shipping;
+   document.getElementById("statusBadge").textContent =
+       packageData.status;
 
-function parseCSV(text) {
-    const rows = [];
-    let row = [];
-    let value = "";
-    let insideQuotes = false;
+   // Timeline
+   for (let i = 1; i <= 6; i++) {
+       const step =
+           document.getElementById("step" + i);
+       step.classList.remove(
+           "completed",
+           "current"
+       );
+       if (i < packageData.progress) {
+           step.classList.add("completed");
+       } else if (i === packageData.progress) {
+           step.classList.add("current");
+       }
+   }
 
-    text = text.replace(/^\uFEFF/, "");
+   // Tracking history
+   const history =
+       document.getElementById("history");
+   history.innerHTML = "";
 
-    for (let i = 0; i < text.length; i++) {
-        const char = text[i];
-        const next = text[i + 1];
+   packageData.history.forEach(item => {
+       const div =
+           document.createElement("div");
+       div.className = "history-item";
+       div.innerHTML = `
+<div>
+<strong>${item[2]}</strong>
+<br>
+<span>${item[1]}</span>
+</div>
+<span>${item[0]}</span>
+       `;
+       history.appendChild(div);
+   });
 
-        if (char === '"') {
-            if (insideQuotes && next === '"') {
-                value += '"';
-                i++;
-            } else {
-                insideQuotes = !insideQuotes;
-            }
-        } else if (char === "," && !insideQuotes) {
-            row.push(value);
-            value = "";
-        } else if ((char === "\n" || char === "\r") && !insideQuotes) {
-            if (char === "\r" && next === "\n") i++;
-
-            row.push(value);
-
-            if (row.some(cell => cell.trim() !== "")) {
-                rows.push(row);
-            }
-
-            row = [];
-            value = "";
-        } else {
-            value += char;
-        }
-    }
-
-    row.push(value);
-
-    if (row.some(cell => cell.trim() !== "")) {
-        rows.push(row);
-    }
-
-    return rows;
+   // Scroll to result
+   result.scrollIntoView({
+       behavior: "smooth",
+       block: "start"
+   });
 }
 
-// ==========================================
-// READ TRACKING HISTORY
-// ==========================================
-
-function parseHistory(historyText) {
-    if (!historyText) return [];
-
-    return historyText
-        .split("/")
-        .map(entry => entry.trim())
-        .filter(entry => entry !== "")
-        .map(entry => {
-            const parts = entry.split(/\s+-\s+/);
-
-            return {
-                event: (parts[0] || "").trim(),
-                date: (parts[1] || "").trim(),
-                location: (parts[2] || "").trim(),
-                note: parts.slice(3).join(" - ").trim()
-            };
-        });
-}
-
-// ==========================================
-// LOAD PACKAGES FROM CSV
-// ==========================================
-
-async function loadPackages() {
-    try {
-        const response = await fetch(CSV_URL, {
-            cache: "no-store"
-        });
-
-        if (!response.ok) {
-            throw new Error("Could not load the CSV database.");
-        }
-
-        const csvText = await response.text();
-        const rows = parseCSV(csvText);
-
-        // Find the header row automatically.
-        // This also handles the blank first row
-        // in your current database.
-
-        const headerIndex = rows.findIndex(row =>
-            row.some(cell =>
-                cell.trim().toLowerCase() === "tracking number"
-            )
-        );
-
-        if (headerIndex === -1) {
-            throw new Error("Tracking number column not found.");
-        }
-
-        const headers = rows[headerIndex].map(header =>
-            header.trim().toLowerCase()
-        );
-
-        const column = name => headers.indexOf(name.toLowerCase());
-
-        const trackingCol = column("Tracking number");
-        const productCol = column("Product");
-        const shippingCol = column("Shipping method");
-        const statusCol = column("Current Status");
-        const deliveryCol = column("Estimated delivery date");
-        const historyCol = column("Tracking History");
-        const destinationCol = column("Destination");
-        const addressCol = column("Delivery Address");
-
-        if ([trackingCol, productCol, shippingCol,
-             statusCol, deliveryCol, historyCol].some(i => i === -1)) {
-            throw new Error("One or more required CSV columns are missing.");
-        }
-
-        packages = {};
-
-        rows.slice(headerIndex + 1).forEach(row => {
-            const trackingNumber = (row[trackingCol] || "")
-                .trim()
-                .toUpperCase();
-
-            if (!trackingNumber) return;
-
-            const history = parseHistory(row[historyCol] || "");
-
-            const latestHistory = history.length
-                ? history[history.length - 1]
-                : null;
-
-            packages[trackingNumber] = {
-                product: (row[productCol] || "").trim(),
-                location: latestHistory?.location ||
-                    (row[destinationCol] || "").trim(),
-                delivery: (row[deliveryCol] || "").trim(),
-                shipping: (row[shippingCol] || "").trim(),
-                status: (row[statusCol] || "").trim().toUpperCase(),
-                destination: destinationCol === -1 ? "" :
-                    (row[destinationCol] || "").trim(),
-                address: addressCol === -1 ? "" :
-                    (row[addressCol] || "").trim(),
-                history: history
-            };
-        });
-
-        console.log(
-            "SwiftTrack database loaded:",
-            Object.keys(packages).length,
-            "packages"
-        );
-
-    } catch (error) {
-        console.error("Database error:", error);
-        alert(
-            "Unable to load the tracking database. " +
-            "Please try again later."
-        );
-    }
-}
-
-// ==========================================
-// MAP STATUS TO SHIPMENT TIMELINE
-// ==========================================
-
-function getProgress(status) {
-    const progressMap = {
-        "ORDER PLACED": 1,
-        "PROCESSING": 2,
-        "AWAITING PICKUP": 2,
-        "SHIPPED": 3,
-        "IN TRANSIT": 4,
-        "DELAYED": 4,
-        "OUT FOR DELIVERY": 5,
-        "RESCHEDULE": 5,
-        "DELIVERED": 6
-    };
-
-    return progressMap[status] || 1;
-}
-
-// ==========================================
-// TRACK PACKAGE
-// ==========================================
-
-async function trackPackage() {
-    const input = document
-        .getElementById("trackingInput")
-        .value
-        .trim()
-        .toUpperCase();
-
-    const result = document.getElementById("result");
-
-    if (!input) {
-        alert("Please enter a tracking number.");
-        return;
-    }
-
-    // Make sure the CSV has loaded.
-
-    if (Object.keys(packages).length === 0) {
-        await loadPackages();
-    }
-
-    if (!packages[input]) {
-        alert(
-            "Tracking number not found.\n\n" +
-            "Please check your tracking number and try again."
-        );
-
-        result.classList.add("hidden");
-        return;
-    }
-
-    const packageData = packages[input];
-
-    // Show result
-
-    result.classList.remove("hidden");
-
-    // Package information
-
-    document.getElementById("trackingNumber").textContent = input;
-
-    document.getElementById("product").textContent =
-        packageData.product;
-
-    document.getElementById("location").textContent =
-        packageData.location;
-
-    document.getElementById("delivery").textContent =
-        packageData.delivery;
-
-    document.getElementById("shipping").textContent =
-        packageData.shipping;
-
-    document.getElementById("statusBadge").textContent =
-        packageData.status;
-
-    // Shipment progress
-
-    const progress = getProgress(packageData.status);
-
-    for (let i = 1; i <= 6; i++) {
-        const step = document.getElementById("step" + i);
-
-        step.classList.remove("completed", "current");
-
-        if (i < progress) {
-            step.classList.add("completed");
-        } else if (i === progress) {
-            step.classList.add("current");
-        }
-    }
-
-    // Tracking history
-
-    const historyContainer = document.getElementById("history");
-
-    historyContainer.innerHTML = "";
-
-    packageData.history.forEach(item => {
-        const div = document.createElement("div");
-
-        div.className = "history-item";
-
-        const details = document.createElement("div");
-
-        const event = document.createElement("strong");
-        event.textContent = item.event;
-
-        const location = document.createElement("span");
-        location.textContent = item.location +
-            (item.note ? " — " + item.note : "");
-
-        details.appendChild(event);
-        details.appendChild(document.createElement("br"));
-        details.appendChild(location);
-
-        const date = document.createElement("span");
-        date.textContent = item.date;
-
-        div.appendChild(details);
-        div.appendChild(date);
-
-        historyContainer.appendChild(div);
-    });
-
-    // Scroll to results
-
-    result.scrollIntoView({
-        behavior: "smooth",
-        block: "start"
-    });
-}
-
-// ==========================================
-// LOAD DATABASE WHEN PAGE OPENS
-// ==========================================
-
-document.addEventListener("DOMContentLoaded", () => {
-    loadPackages();
-
-    // Allow ENTER key to search
-
-    document
-        .getElementById("trackingInput")
-        .addEventListener("keydown", event => {
-            if (event.key === "Enter") {
-                trackPackage();
-            }
-        });
-});
+// Allow ENTER key
+document
+   .getElementById("trackingInput")
+   .addEventListener("keypress", function(event) {
+       if (event.key === "Enter") {
+           trackPackage();
+       }
+   });
