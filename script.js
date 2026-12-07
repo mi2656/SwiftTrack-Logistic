@@ -1,17 +1,50 @@
-const packages = {
-   "STL-2026-00125": {
-       product: "Wireless Headphones",
-       location: "Vancouver Distribution Centre",
-       delivery: "September 22, 2026",
-       shipping: "Standard Shipping",
-       status: "IN TRANSIT",
-       progress: 4,
-       history: [
-           ["September 18", "Langley, BC", "Order placed"],
-           ["September 18", "Langley Warehouse", "Processing"],
-           ["September 19", "Vancouver, BC", "Package shipped"],
-           ["September 20", "Vancouver Distribution Centre", "In transit"]
-       ]
+
+const sheetURL = "https://docs.google.com/spreadsheets/d/e/2PACX-1vS1AT2TACtbNDF1KzfPItroV4udEti7qaw8gkdUjdRp8Gv2xvcEdOkirkVut4M1dnW5Wi8CA_kLZO1T/pub?gid=0&single=true&output=tsv";
+
+let packages = {};
+
+async function loadPackages() {
+    try {
+        const response = await fetch(sheetURL);
+
+        if (!response.ok) {
+            throw new Error("Could not load the database.");
+        }
+
+        const text = await response.text();
+        const rows = text.trim().split(/\r?\n/);
+
+        const headers = rows[0].split("\t").map(header =>
+            header.trim().toLowerCase()
+        );
+
+        packages = {};
+
+        rows.slice(1).forEach(row => {
+            const values = row.split("\t");
+
+            const packageData = {};
+
+            headers.forEach((header, index) => {
+                packageData[header] = values[index]?.trim() || "";
+            });
+
+            const trackingNumber = packageData["tracking number"];
+
+            if (trackingNumber) {
+                packages[trackingNumber.toUpperCase()] = packageData;
+            }
+        });
+
+        console.log("Packages loaded:", Object.keys(packages).length);
+
+    } catch (error) {
+        console.error("Database loading error:", error);
+    }
+}
+
+loadPackages();
+
    },
    "STL-2026-00126": {
        product: "Phone Case",
