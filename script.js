@@ -192,6 +192,7 @@ async function loadPackages() {
                     getValue(row, "Destination") ||
 
                     getValue(row, "Sender location"),
+                address: getValue(row, "Delivery Address"),
 
                 eta: getValue(row, "Estimated delivery date"),
 
@@ -290,7 +291,8 @@ async function trackPackage() {
         trackingNumber;
 
     document.getElementById("resultLocation").textContent =
-
+    document.getElementById("resultAddress").textContent =
+    shipment.address || "Address not available";
         shipment.location || "Not available";
 
     document.getElementById("resultETA").textContent =
