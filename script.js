@@ -47,81 +47,121 @@ loadPackages();
 
 
 
-function trackPackage() {
-   const input = document
-       .getElementById("trackingInput")
-       .value
-       .trim()
-       .toUpperCase();
-   const result = document.getElementById("result");
-   if (!packages[input]) {
-       alert(
-           "Tracking number not found.\n\n" +
-           "Try STL-2026-00125, STL-2026-00126, or STL-2026-00127."
-       );
-       result.classList.add("hidden");
-       return;
-   }
 
-   const packageData = packages[input];
+async function trackPackage() {
+    await loadPackages();
 
-   // Show result
-   result.classList.remove("hidden");
+    const input = document
+        .getElementById("trackingInput")
+        .value
+        .trim()
+        .toUpperCase();
 
-   // Basic information
-   document.getElementById("trackingNumber").textContent = input;
-   document.getElementById("product").textContent =
-       packageData.product;
-   document.getElementById("location").textContent =
-       packageData.location;
-   document.getElementById("delivery").textContent =
-       packageData.delivery;
-   document.getElementById("shipping").textContent =
-       packageData.shipping;
-   document.getElementById("statusBadge").textContent =
-       packageData.status;
+    const result = document.getElementById("result");
 
-   // Timeline
-   for (let i = 1; i <= 6; i++) {
-       const step =
-           document.getElementById("step" + i);
-       step.classList.remove(
-           "completed",
-           "current"
-       );
-       if (i < packageData.progress) {
-           step.classList.add("completed");
-       } else if (i === packageData.progress) {
-           step.classList.add("current");
-       }
-   }
+    const packageData = packages[input];
 
-   // Tracking history
-   const history =
-       document.getElementById("history");
-   history.innerHTML = "";
+    if (!packageData) {
+        alert("Tracking number not found. Please check your tracking number.");
+        result.classList.add("hidden");
+        return;
+    }
 
-   packageData.history.forEach(item => {
-       const div =
-           document.createElement("div");
-       div.className = "history-item";
-       div.innerHTML = `
-<div>
-<strong>${item[2]}</strong>
-<br>
-<span>${item[1]}</span>
-</div>
-<span>${item[0]}</span>
-       `;
-       history.appendChild(div);
-   });
+    // Read information from Google Sheets
+    const product = packageData["product"];
+    const location = packageData["destination"];
+    const delivery = packageData["estimated delivery date"];
+    const shipping = packageData["shipping method"];
+    const status = packageData["current status"];
+    const address = packageData["delivery address"];
 
-   // Scroll to result
-   result.scrollIntoView({
-       behavior: "smooth",
-       block: "start"
-   });
+    // Determine shipment progress
+    const currentStatus = status.toUpperCase();
+
+    let progress = 1;
+
+    if (currentStatus.includes("PROCESSING")) {
+        progress = 2;
+    } else if (currentStatus.includes("SHIPPED")) {
+        progress = 3;
+    } else if (
+        currentStatus.includes("TRANSIT") ||
+        currentStatus.includes("DELAY")
+    ) {
+        progress = 4;
+    } else if (
+        currentStatus.includes("OUT FOR DELIVERY")
+    ) {
+        progress = 5;
+    } else if (currentStatus.includes("DELIVERED")) {
+        progress = 6;
+    }
+
+    // Display package information
+    result.classList.remove("hidden");
+
+    document.getElementById("trackingNumber").textContent = input;
+    document.getElementById("product").textContent = product;
+    document.getElementById("location").textContent = location;
+    document.getElementById("delivery").textContent = delivery;
+    document.getElementById("shipping").textContent = shipping;
+    document.getElementById("statusBadge").textContent = status;
+
+    // Update shipment timeline
+    for (let i = 1; i <= 6; i++) {
+        const step = document.getElementById("step" + i);
+
+        step.classList.remove("completed", "current");
+
+        if (i < progress) {
+            step.classList.add("completed");
+        } else if (i === progress) {
+            step.classList.add("current");
+        }
+    }
+
+    // Read tracking history
+    const history = document.getElementById("history");
+    history.innerHTML = "";
+
+    const historyEvents = packageData["tracking history"].split("/");
+
+    historyEvents.forEach(event => {
+        const details = event.split(" - ").map(item => item.trim());
+
+        if (details.length < 3) return;
+
+        const div = document.createElement("div");
+        div.className = "history-item";
+
+        const eventInfo = document.createElement("div");
+
+        const title = document.createElement("strong");
+        title.textContent = details[0];
+
+        const locationInfo = document.createElement("span");
+        locationInfo.textContent = details[2];
+
+        eventInfo.appendChild(title);
+        eventInfo.appendChild(document.createElement("br"));
+        eventInfo.appendChild(locationInfo);
+
+        const date = document.createElement("span");
+        date.textContent = details[1];
+
+        div.appendChild(eventInfo);
+        div.appendChild(date);
+
+        history.appendChild(div);
+    });
+
+    // Scroll to results
+    result.scrollIntoView({
+        behavior: "smooth",
+        block: "start"
+    });
 }
+
 
 // Allow ENTER key
 document
