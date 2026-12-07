@@ -1,0 +1,156 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>SwiftTrack Logistics | Track Your Package</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<!-- NAVIGATION BAR -->
+<header>
+<nav class="navbar">
+<a href="#home" class="logo">
+               SwiftTrack<span> Logistics</span>
+</a>
+<div class="nav-links">
+<a href="#home">Home</a>
+<a href="#track">Track Package</a>
+<a href="#about">About Us</a>
+</div>
+</nav>
+</header>
+<!-- HOMEPAGE -->
+<section id="home" class="hero">
+<div class="hero-content">
+<p class="subtitle">SMARTER SHIPPING. FASTER DELIVERY.</p>
+<h1>Your Package,<br>
+<span>Always in Motion.</span>
+</h1>
+<p>
+               Track your shipment in real time with SwiftTrack
+               Logistics. Stay informed about your package's
+               location and estimated delivery.
+</p>
+<a href="#track" class="main-button">
+               Track Your Package
+</a>
+</div>
+</section>
+<!-- TRACKING SECTION -->
+<section id="track" class="tracking-section">
+<div class="section-heading">
+<p class="subtitle">SHIPMENT TRACKING</p>
+<h2>Where Is Your Package?</h2>
+<p>
+               Enter your tracking number below to check
+               your shipment information.
+</p>
+</div>
+<div class="tracking-box">
+<label for="trackingInput">Tracking Number</label>
+<div class="search-area">
+<input
+                   type="text"
+                   id="trackingInput"
+                   placeholder="Example: STL-2026-00125"
+>
+<button onclick="trackPackage()">
+                   Track Package
+</button>
+</div>
+<p class="sample-text">
+               Try: STL-2026-00125, STL-2026-00126,
+               or STL-2026-00127
+</p>
+<p id="errorMessage" class="error-message"></p>
+</div>
+<!-- TRACKING RESULTS -->
+<div id="trackingResult" class="result-box" hidden>
+<div class="result-header">
+<div>
+<p class="small-heading">TRACKING NUMBER</p>
+<h3 id="resultTracking"></h3>
+</div>
+<span id="statusBadge" class="status-badge"></span>
+</div>
+<div class="details-grid">
+<div class="detail-card">
+<p>Current Location</p>
+<h3 id="resultLocation"></h3>
+</div>
+<div class="detail-card">
+<p>Estimated Delivery</p>
+<h3 id="resultETA"></h3>
+</div>
+<div class="detail-card">
+<p>Shipping Method</p>
+<h3 id="resultShipping"></h3>
+</div>
+<div class="detail-card">
+<p>Last Updated</p>
+<h3 id="resultUpdated"></h3>
+</div>
+</div>
+<h3 class="history-title">Shipment Journey</h3>
+<div id="trackingHistory" class="timeline"></div>
+</div>
+</section>
+<!-- HOW IT WORKS -->
+<section class="how-section">
+<div class="section-heading">
+<p class="subtitle">SIMPLE AND CONVENIENT</p>
+<h2>How It Works</h2>
+</div>
+<div class="steps">
+<div class="step-card">
+<div class="step-number">01</div>
+<h3>Enter Your Number</h3>
+<p>
+                   Enter the unique tracking number
+                   provided with your shipment.
+</p>
+</div>
+<div class="step-card">
+<div class="step-number">02</div>
+<h3>Track Your Shipment</h3>
+<p>
+                   Check your package's current
+                   location and delivery progress.
+</p>
+</div>
+<div class="step-card">
+<div class="step-number">03</div>
+<h3>Receive Your Package</h3>
+<p>
+                   Stay informed with delivery
+                   updates and estimated arrival.
+</p>
+</div>
+</div>
+</section>
+<!-- ABOUT US -->
+<section id="about" class="about-section">
+<p class="subtitle">ABOUT SWIFTTRACK</p>
+<h2>Connecting Businesses and Customers</h2>
+<p>
+           SwiftTrack Logistics is a fictional logistics
+           company created to demonstrate how technology
+           improves the transportation and delivery process.
+           As e-commerce continues to grow, customers expect
+           faster shipping and better information about
+           their orders.
+           Our package tracking system demonstrates how
+           digital tracking can improve transparency,
+           communication, and customer satisfaction.
+</p>
+</section>
+<!-- FOOTER -->
+<footer>
+<h3>SwiftTrack Logistics</h3>
+<p>Smarter Shipping. Faster Delivery.</p>
+<p>© 2026 SwiftTrack Logistics. Capstone Project Demo.</p>
+</footer>
+<script src="script.js"></script>
+</body>
+</html>
