@@ -1,411 +1,333 @@
+
+// ==========================================
 // SWIFTTRACK LOGISTICS
+// CSV DATABASE CONNECTION
+// ==========================================
 
-// Google Sheets Package Database Integration
-
-const CSV_URL = "https://docs.google.com/spreadsheets/d/e/2PACX-1vS1AT2TACtbNDF1KzfPItroV4udEti7qaw8gkdUjdRp8Gv2xvcEdOkirkVut4M1dnW5Wi8CA_kLZO1T/pub?output=csv";
+const CSV_URL = "./packages.csv";
 
 let packages = {};
 
-let databaseError = false;
-
-
-// 1. READ CSV DATA
+// ==========================================
+// READ CSV FILE
+// ==========================================
 
 function parseCSV(text) {
-
     const rows = [];
-
     let row = [];
-
     let value = "";
-
     let insideQuotes = false;
 
-    for (let i = 0; i < text.length; i++) {
+    text = text.replace(/^\uFEFF/, "");
 
+    for (let i = 0; i < text.length; i++) {
         const char = text[i];
+        const next = text[i + 1];
 
         if (char === '"') {
-
-            if (insideQuotes && text[i + 1] === '"') {
-
+            if (insideQuotes && next === '"') {
                 value += '"';
-
                 i++;
-
             } else {
-
                 insideQuotes = !insideQuotes;
-
             }
-
         } else if (char === "," && !insideQuotes) {
-
             row.push(value);
-
             value = "";
-
         } else if ((char === "\n" || char === "\r") && !insideQuotes) {
-
-            if (char === "\r" && text[i + 1] === "\n") {
-
-                i++;
-
-            }
+            if (char === "\r" && next === "\n") i++;
 
             row.push(value);
 
             if (row.some(cell => cell.trim() !== "")) {
-
                 rows.push(row);
-
             }
 
             row = [];
-
             value = "";
-
         } else {
-
             value += char;
-
         }
-
     }
 
     row.push(value);
 
     if (row.some(cell => cell.trim() !== "")) {
-
         rows.push(row);
-
     }
 
     return rows;
-
 }
 
+// ==========================================
+// READ TRACKING HISTORY
+// ==========================================
 
-// 2. CONVERT TRACKING HISTORY INTO TIMELINE EVENTS
-
-function parseTrackingHistory(historyText) {
-
+function parseHistory(historyText) {
     if (!historyText) return [];
 
-    return historyText.split("/").map(segment => {
+    return historyText
+        .split("/")
+        .map(entry => entry.trim())
+        .filter(entry => entry !== "")
+        .map(entry => {
+            const parts = entry.split(/\s+-\s+/);
 
-        const parts = segment.trim().split(/\s-\s/);
-
-        return {
-
-            title: (parts[0] || "").trim(),
-
-            date: (parts[1] || "").trim(),
-
-            location: parts.slice(2).join(" - ").trim()
-
-        };
-
-    }).filter(event => event.title);
-
+            return {
+                event: (parts[0] || "").trim(),
+                date: (parts[1] || "").trim(),
+                location: (parts[2] || "").trim(),
+                note: parts.slice(3).join(" - ").trim()
+            };
+        });
 }
 
-
-// 3. LOAD PACKAGES FROM GOOGLE SHEETS
+// ==========================================
+// LOAD PACKAGES FROM CSV
+// ==========================================
 
 async function loadPackages() {
-
     try {
-
-        const response = await fetch(CSV_URL);
+        const response = await fetch(CSV_URL, {
+            cache: "no-store"
+        });
 
         if (!response.ok) {
-
-            throw new Error("Unable to retrieve spreadsheet.");
-
+            throw new Error("Could not load the CSV database.");
         }
 
         const csvText = await response.text();
-
         const rows = parseCSV(csvText);
 
-        // Find the actual header row
+        // Find the header row automatically.
+        // This also handles the blank first row
+        // in your current database.
 
         const headerIndex = rows.findIndex(row =>
-
             row.some(cell =>
-
-                cell.replace(/^\uFEFF/, "").trim().toLowerCase()
-
-                === "tracking number"
-
+                cell.trim().toLowerCase() === "tracking number"
             )
-
         );
 
         if (headerIndex === -1) {
-
-            throw new Error("Tracking number column was not found.");
-
+            throw new Error("Tracking number column not found.");
         }
 
         const headers = rows[headerIndex].map(header =>
-
-            header.replace(/^\uFEFF/, "").trim().toLowerCase()
-
+            header.trim().toLowerCase()
         );
 
         const column = name => headers.indexOf(name.toLowerCase());
 
-        const getValue = (row, name) => {
+        const trackingCol = column("Tracking number");
+        const productCol = column("Product");
+        const shippingCol = column("Shipping method");
+        const statusCol = column("Current Status");
+        const deliveryCol = column("Estimated delivery date");
+        const historyCol = column("Tracking History");
+        const destinationCol = column("Destination");
+        const addressCol = column("Delivery Address");
 
-            const index = column(name);
-
-            return index === -1 ? "" : (row[index] || "").trim();
-
-        };
+        if ([trackingCol, productCol, shippingCol,
+             statusCol, deliveryCol, historyCol].some(i => i === -1)) {
+            throw new Error("One or more required CSV columns are missing.");
+        }
 
         packages = {};
 
         rows.slice(headerIndex + 1).forEach(row => {
-
-            const trackingNumber = getValue(row, "Tracking number");
+            const trackingNumber = (row[trackingCol] || "")
+                .trim()
+                .toUpperCase();
 
             if (!trackingNumber) return;
 
-            const history = parseTrackingHistory(
+            const history = parseHistory(row[historyCol] || "");
 
-                getValue(row, "Tracking History")
+            const latestHistory = history.length
+                ? history[history.length - 1]
+                : null;
 
-            );
-
-            const latestEvent = history[history.length - 1];
-
-            packages[trackingNumber.toUpperCase()] = {
-
-                status: getValue(row, "Current Status"),
-
-                location:
-
-                    latestEvent?.location ||
-
-                    getValue(row, "Destination") ||
-
-                    getValue(row, "Sender location"),
-                address: getValue(row, "Delivery Address"),
-
-                eta: getValue(row, "Estimated delivery date"),
-
-                shipping: getValue(row, "Shipping method"),
-
-                updated: latestEvent?.date || "Not available",
-
+            packages[trackingNumber] = {
+                product: (row[productCol] || "").trim(),
+                location: latestHistory?.location ||
+                    (row[destinationCol] || "").trim(),
+                delivery: (row[deliveryCol] || "").trim(),
+                shipping: (row[shippingCol] || "").trim(),
+                status: (row[statusCol] || "").trim().toUpperCase(),
+                destination: destinationCol === -1 ? "" :
+                    (row[destinationCol] || "").trim(),
+                address: addressCol === -1 ? "" :
+                    (row[addressCol] || "").trim(),
                 history: history
-
             };
-
         });
 
-        if (Object.keys(packages).length === 0) {
-
-            throw new Error("No package records were found.");
-
-        }
-
-        databaseError = false;
-
-        console.log("Package database loaded:", Object.keys(packages).length);
+        console.log(
+            "SwiftTrack database loaded:",
+            Object.keys(packages).length,
+            "packages"
+        );
 
     } catch (error) {
-
-        console.error("Database loading error:", error);
-
-        databaseError = true;
-
+        console.error("Database error:", error);
+        alert(
+            "Unable to load the tracking database. " +
+            "Please try again later."
+        );
     }
-
 }
 
+// ==========================================
+// MAP STATUS TO SHIPMENT TIMELINE
+// ==========================================
 
-// Start loading the database
+function getProgress(status) {
+    const progressMap = {
+        "ORDER PLACED": 1,
+        "PROCESSING": 2,
+        "AWAITING PICKUP": 2,
+        "SHIPPED": 3,
+        "IN TRANSIT": 4,
+        "DELAYED": 4,
+        "OUT FOR DELIVERY": 5,
+        "RESCHEDULE": 5,
+        "DELIVERED": 6
+    };
 
-const databasePromise = loadPackages();
+    return progressMap[status] || 1;
+}
 
-
-// 4. DISPLAY PACKAGE INFORMATION
+// ==========================================
+// TRACK PACKAGE
+// ==========================================
 
 async function trackPackage() {
+    const input = document
+        .getElementById("trackingInput")
+        .value
+        .trim()
+        .toUpperCase();
 
-    const input = document.getElementById("trackingInput");
+    const result = document.getElementById("result");
 
-    const trackingNumber = input.value.trim().toUpperCase();
-
-    const errorMessage = document.getElementById("errorMessage");
-
-    const resultBox = document.getElementById("trackingResult");
-
-    errorMessage.textContent = "";
-
-    resultBox.hidden = true;
-
-    if (trackingNumber === "") {
-
-        errorMessage.textContent =
-
-            "Please enter a tracking number.";
-
+    if (!input) {
+        alert("Please enter a tracking number.");
         return;
-
     }
 
-    // Wait for the database to finish loading
+    // Make sure the CSV has loaded.
 
-    await databasePromise;
+    if (Object.keys(packages).length === 0) {
+        await loadPackages();
+    }
 
-    if (databaseError) {
+    if (!packages[input]) {
+        alert(
+            "Tracking number not found.\n\n" +
+            "Please check your tracking number and try again."
+        );
 
-        errorMessage.textContent =
-
-            "Unable to load the package database. Please try again later.";
-
+        result.classList.add("hidden");
         return;
-
     }
 
-    const shipment = packages[trackingNumber];
+    const packageData = packages[input];
 
-    if (!shipment) {
+    // Show result
 
-        errorMessage.textContent =
+    result.classList.remove("hidden");
 
-            "Tracking number not found. Please check and try again.";
+    // Package information
 
-        return;
+    document.getElementById("trackingNumber").textContent = input;
 
+    document.getElementById("product").textContent =
+        packageData.product;
+
+    document.getElementById("location").textContent =
+        packageData.location;
+
+    document.getElementById("delivery").textContent =
+        packageData.delivery;
+
+    document.getElementById("shipping").textContent =
+        packageData.shipping;
+
+    document.getElementById("statusBadge").textContent =
+        packageData.status;
+
+    // Shipment progress
+
+    const progress = getProgress(packageData.status);
+
+    for (let i = 1; i <= 6; i++) {
+        const step = document.getElementById("step" + i);
+
+        step.classList.remove("completed", "current");
+
+        if (i < progress) {
+            step.classList.add("completed");
+        } else if (i === progress) {
+            step.classList.add("current");
+        }
     }
 
-    // Display package information
+    // Tracking history
 
-    document.getElementById("resultTracking").textContent =
-
-        trackingNumber;
-
-    document.getElementById("resultLocation").textContent =
-    document.getElementById("resultAddress").textContent =
-    shipment.address || "Address not available";
-        shipment.location || "Not available";
-
-    document.getElementById("resultETA").textContent =
-
-        shipment.eta || "Not available";
-
-    document.getElementById("resultShipping").textContent =
-
-        shipment.shipping || "Not available";
-
-    document.getElementById("resultUpdated").textContent =
-
-        shipment.updated || "Not available";
-
-
-    // Display package status
-
-    const statusBadge = document.getElementById("statusBadge");
-
-    statusBadge.textContent = shipment.status;
-
-    statusBadge.className = "status-badge";
-
-    const status = shipment.status.toUpperCase();
-
-    if (status === "DELIVERED") {
-
-        statusBadge.classList.add("delivered");
-
-    } else if (
-
-        status.includes("TRANSIT") ||
-
-        status.includes("DELIVERY") ||
-
-        status === "SHIPPED" ||
-
-        status === "DELAYED"
-
-    ) {
-
-        statusBadge.classList.add("transit");
-
-    } else {
-
-        statusBadge.classList.add("processing");
-
-    }
-
-
-    // Display shipment journey
-
-    const historyContainer =
-
-        document.getElementById("trackingHistory");
+    const historyContainer = document.getElementById("history");
 
     historyContainer.innerHTML = "";
 
-    shipment.history.forEach(event => {
+    packageData.history.forEach(item => {
+        const div = document.createElement("div");
 
-        const item = document.createElement("div");
+        div.className = "history-item";
 
-        item.className = "timeline-item";
+        const details = document.createElement("div");
 
-        const title = document.createElement("h4");
+        const event = document.createElement("strong");
+        event.textContent = item.event;
 
-        title.textContent = event.title;
+        const location = document.createElement("span");
+        location.textContent = item.location +
+            (item.note ? " — " + item.note : "");
 
-        const location = document.createElement("p");
+        details.appendChild(event);
+        details.appendChild(document.createElement("br"));
+        details.appendChild(location);
 
-        location.textContent = event.location || "Location not provided";
+        const date = document.createElement("span");
+        date.textContent = item.date;
 
-        const date = document.createElement("time");
+        div.appendChild(details);
+        div.appendChild(date);
 
-        date.textContent = event.date;
-
-        item.appendChild(title);
-
-        item.appendChild(location);
-
-        item.appendChild(date);
-
-        historyContainer.appendChild(item);
-
+        historyContainer.appendChild(div);
     });
 
+    // Scroll to results
 
-    // Show tracking results
-
-    resultBox.hidden = false;
-
-    resultBox.scrollIntoView({
-
+    result.scrollIntoView({
         behavior: "smooth",
-
         block: "start"
-
     });
-
 }
 
+// ==========================================
+// LOAD DATABASE WHEN PAGE OPENS
+// ==========================================
 
-// 5. ALLOW CUSTOMERS TO PRESS ENTER
+document.addEventListener("DOMContentLoaded", () => {
+    loadPackages();
 
-document.getElementById("trackingInput")
+    // Allow ENTER key to search
 
-    .addEventListener("keydown", function(event) {
-
-        if (event.key === "Enter") {
-
-            trackPackage();
-
-        }
-
-    });
- 
+    document
+        .getElementById("trackingInput")
+        .addEventListener("keydown", event => {
+            if (event.key === "Enter") {
+                trackPackage();
+            }
+        });
+});
