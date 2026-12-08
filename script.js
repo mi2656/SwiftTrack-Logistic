@@ -170,4 +170,52 @@ document
        if (event.key === "Enter") {
            trackPackage();
        }
+       
+function displayShippingDocuments(trackingNumber) {
+    const documentSection = document.getElementById("shippingDocuments");
+    const documentList = document.getElementById("documentList");
+
+    documentList.innerHTML = "";
+
+    const packageID = trackingNumber.split("-").pop();
+
+    const availablePackages = [
+        "00123", "00124", "00125", "00126",
+        "00127", "00128", "00129", "00130",
+        "00143", "00156"
+    ];
+
+    if (!availablePackages.includes(packageID)) {
+        documentSection.classList.add("hidden");
+        return;
+    }
+
+    documentSection.classList.remove("hidden");
+
+    const documents = [
+        { name: "Shipping Label", type: "label" },
+        { name: "Shipping Receipt", type: "receipt" },
+        { name: "Package Information Card", type: "card" }
+    ];
+
+    if (packageID === "00143" || packageID === "00156") {
+        documents.push({
+            name: "Delivery Notice",
+            type: "notice"
+        });
+    }
+
+    documents.forEach(doc => {
+        const link = document.createElement("a");
+
+        link.href = `documents/${packageID}-${doc.type}.png`;
+        link.textContent = doc.name;
+        link.target = "_blank";
+        link.rel = "noopener noreferrer";
+        link.className = "document-button";
+
+        documentList.appendChild(link);
+    });
+}
+
    });
