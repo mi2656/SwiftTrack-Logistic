@@ -155,6 +155,9 @@ async function trackPackage() {
         history.appendChild(div);
     });
 
+// Display shipping documents
+displayShippingDocuments(input);
+
     // Scroll to results
     result.scrollIntoView({
         behavior: "smooth",
