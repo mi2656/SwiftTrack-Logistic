@@ -105,6 +105,7 @@ async function trackPackage() {
     document.getElementById("location").textContent = location;
     document.getElementById("delivery").textContent = delivery;
     document.getElementById("shipping").textContent = shipping;
+    document.getElementById("deliveryAddress").textContent = address;
     document.getElementById("statusBadge").textContent = status;
 
     // Update shipment timeline
