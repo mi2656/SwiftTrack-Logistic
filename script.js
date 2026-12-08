@@ -213,7 +213,8 @@ function displayShippingDocuments(trackingNumber) {
     documents.forEach(doc => {
         const link = document.createElement("a");
 
-        link.href = `documents/${packageID}-${doc.type}.png`;
+       
+link.href = `documents/${packageID}-${doc.type}.png.png`;
         link.textContent = doc.name;
         link.target = "_blank";
         link.rel = "noopener noreferrer";
