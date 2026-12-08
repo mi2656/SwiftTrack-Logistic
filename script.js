@@ -175,9 +175,6 @@ document
            trackPackage();
        }
    });
-
-function displayShippingDocuments(trackingNumber) {
-
        
 function displayShippingDocuments(trackingNumber) {
     const documentSection = document.getElementById("shippingDocuments");
