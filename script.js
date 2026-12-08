@@ -166,6 +166,7 @@ displayShippingDocuments(input);
 }
 
 
+
 // Allow ENTER key
 document
    .getElementById("trackingInput")
@@ -173,6 +174,10 @@ document
        if (event.key === "Enter") {
            trackPackage();
        }
+   });
+
+function displayShippingDocuments(trackingNumber) {
+
        
 function displayShippingDocuments(trackingNumber) {
     const documentSection = document.getElementById("shippingDocuments");
@@ -221,4 +226,4 @@ function displayShippingDocuments(trackingNumber) {
     });
 }
 
-   });
+  
