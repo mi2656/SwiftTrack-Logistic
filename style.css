@@ -331,3 +331,40 @@ footer p {
        gap: 15px;
    }
 }
+// Shipping Documents
+
+/* Shipping Documents */
+
+#shippingDocuments {
+    margin-top: 30px;
+    padding-top: 20px;
+    border-top: 1px solid #e2e8f0;
+}
+
+#shippingDocuments p {
+    color: #64748b;
+    margin-bottom: 15px;
+}
+
+#documentList {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 12px;
+}
+
+.document-button {
+    display: inline-block;
+    background-color: #1e40af;
+    color: white;
+    padding: 12px 18px;
+    border-radius: 8px;
+    text-decoration: none;
+    font-size: 14px;
+    font-weight: 600;
+    transition: background-color 0.2s;
+}
+
+.document-button:hover {
+    background-color: #1e3a8a;
+}
+
